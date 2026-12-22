@@ -2,7 +2,7 @@
 # Meta information for the rsyslog-client role
 
 galaxy_info:
-  author: Infrastructure Team
+  author: Fikipollo + copilot
   description: Configure a Linux system as an rsyslog client to forward logs to a remote syslog server
   license: MIT
   min_ansible_version: "2.9"
