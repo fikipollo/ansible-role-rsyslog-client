@@ -1,0 +1,26 @@
+---
+# Meta information for the rsyslog-client role
+
+galaxy_info:
+  author: Infrastructure Team
+  description: Configure a Linux system as an rsyslog client to forward logs to a remote syslog server
+  license: MIT
+  min_ansible_version: "2.9"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - focal
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+  galaxy_tags:
+    - rsyslog
+    - syslog
+    - logging
+    - tls
+    - sysadmin
+
+dependencies: []

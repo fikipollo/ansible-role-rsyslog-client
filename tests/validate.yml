@@ -1,0 +1,82 @@
+---
+- name: Validate standalone rsyslog client settings
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    rsyslog_client_server_host: logs.example.com
+
+  tasks:
+    - name: Reject an unset receiver
+      block:
+        - name: Validate with no receiver
+          include_role:
+            name: ansible-role-rsyslog-client
+            tasks_from: validate
+          vars:
+            rsyslog_client_server_host: null
+
+        - name: Fail if an unset receiver was accepted
+          fail:
+            msg: An unset receiver was accepted.
+      rescue:
+        - name: Confirm the receiver validation failed
+          assert:
+            that:
+              - "'Set rsyslog_client_server_host' in ansible_failed_result.msg"
+
+    - name: Reject a blank receiver
+      block:
+        - name: Validate with a blank receiver
+          include_role:
+            name: ansible-role-rsyslog-client
+            tasks_from: validate
+          vars:
+            rsyslog_client_server_host: "   "
+
+        - name: Fail if a blank receiver was accepted
+          fail:
+            msg: A blank receiver was accepted.
+      rescue:
+        - name: Confirm the blank receiver validation failed
+          assert:
+            that:
+              - "'Set rsyslog_client_server_host' in ansible_failed_result.msg"
+
+    - name: Reject automatic retrieval without a source path
+      block:
+        - name: Validate with no certificate source path
+          include_role:
+            name: ansible-role-rsyslog-client
+            tasks_from: validate
+
+        - name: Fail if a missing certificate source path was accepted
+          fail:
+            msg: A missing certificate source path was accepted.
+      rescue:
+        - name: Confirm the certificate source validation failed
+          assert:
+            that:
+              - "'Set rsyslog_client_cert_source_file' in ansible_failed_result.msg"
+
+    - name: Accept explicit receiver and certificate source settings
+      include_role:
+        name: ansible-role-rsyslog-client
+        tasks_from: validate
+      vars:
+        rsyslog_client_cert_source_file: /etc/ssl/certs/logging-ca.pem
+
+    - name: Accept pre-provisioned certificates without a source path
+      include_role:
+        name: ansible-role-rsyslog-client
+        tasks_from: validate
+      vars:
+        rsyslog_client_manage_certs: false
+
+    - name: Accept non-TLS forwarding without a certificate source path
+      include_role:
+        name: ansible-role-rsyslog-client
+        tasks_from: validate
+      vars:
+        rsyslog_client_protocol: tcp
+        rsyslog_client_tls_enabled: false

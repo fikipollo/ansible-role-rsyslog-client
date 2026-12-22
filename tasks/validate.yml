@@ -1,0 +1,18 @@
+---
+- name: Require an explicit rsyslog receiver
+  assert:
+    that:
+      - rsyslog_client_server_host is string and rsyslog_client_server_host | trim | length > 0
+    fail_msg: Set rsyslog_client_server_host to your receiver hostname or IP address.
+
+- name: Require an explicit trust certificate source path
+  assert:
+    that:
+      - rsyslog_client_cert_source_file is string and rsyslog_client_cert_source_file | trim | length > 0
+    fail_msg: >-
+      Set rsyslog_client_cert_source_file to the trust certificate path on the
+      source host, or set rsyslog_client_manage_certs to false and provision
+      rsyslog_client_tls_ca_file before running this role.
+  when:
+    - rsyslog_client_tls_enabled | bool
+    - rsyslog_client_manage_certs | bool

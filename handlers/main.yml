@@ -1,0 +1,13 @@
+---
+# Handlers for rsyslog client
+
+- name: restart rsyslog client
+  command: rsyslogd -N1
+  changed_when: false
+  notify: Restart validated rsyslog client
+
+- name: Restart validated rsyslog client
+  systemd:
+    name: rsyslog
+    state: restarted
+    daemon_reload: yes

@@ -1,0 +1,53 @@
+---
+# Rsyslog Client Role Defaults
+# Configuration for sending logs to a remote rsyslog receiver
+
+# Remote Syslog Server Configuration
+rsyslog_client_server_host: null  # Required: receiver hostname or IP address
+rsyslog_client_server_port: 6514
+rsyslog_client_protocol: "tls"  # Options: tls, tcp, udp
+
+# TLS Configuration
+rsyslog_client_tls_enabled: true
+rsyslog_client_tls_ca_file: "{{ rsyslog_client_cert_dir }}/ca-cert.pem"
+rsyslog_client_tls_cert_file: null  # Set for mutual TLS
+rsyslog_client_tls_key_file: null   # Set for mutual TLS
+rsyslog_client_tls_auth_mode: "x509/certvalid"  # x509/certvalid, x509/name, etc.
+
+# Log Forwarding Configuration
+rsyslog_client_forward_all: true        # Forward all logs
+
+# Queue Configuration
+rsyslog_client_queue_enabled: true
+rsyslog_client_queue_type: linkedlist
+rsyslog_client_queue_filename: rsyslog-client
+rsyslog_client_queue_max_disk_space: 500M
+rsyslog_client_queue_save_on_shutdown: "on"
+
+# Connection Retry Configuration
+rsyslog_client_retry_count: 5
+rsyslog_client_retry_interval: 30
+
+# Local Logging
+rsyslog_client_keep_local_logs: false  # Keep logs on client after forwarding
+rsyslog_client_local_log_file: null    # Optional local copy path
+
+# Certificate Management
+rsyslog_client_manage_certs: true      # Download certs from receiver
+rsyslog_client_cert_source_host: null  # Inventory host; defaults to rsyslog_client_server_host
+rsyslog_client_cert_source_file: null  # Required when retrieving the trust certificate
+rsyslog_client_cert_dir: /etc/rsyslog.d/certs
+rsyslog_client_cert_owner: syslog
+rsyslog_client_cert_group: adm
+rsyslog_client_cert_mode: "0644"
+
+# Rsyslog Configuration
+rsyslog_client_package_state: latest
+rsyslog_client_service_enabled: true
+rsyslog_client_service_state: started
+
+# Configuration File Destination
+rsyslog_client_config_priority: 50
+rsyslog_client_config_file: "/etc/rsyslog.d/{{ rsyslog_client_config_priority }}-remote-syslog.conf"
+rsyslog_client_work_dir: /var/spool/rsyslog
+

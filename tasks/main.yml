@@ -1,0 +1,105 @@
+---
+# Main tasks for rsyslog client configuration
+
+- name: Validate rsyslog client settings
+  import_tasks: validate.yml
+  tags: always
+
+- name: Install rsyslog package
+  apt:
+    name: "{{ ['rsyslog', 'rsyslog-gnutls'] if rsyslog_client_tls_enabled | bool else ['rsyslog'] }}"
+    state: "{{ rsyslog_client_package_state }}"
+    update_cache: yes
+  tags: rsyslog-client-install
+
+- name: Create rsyslog queue directory
+  file:
+    path: "{{ rsyslog_client_work_dir }}"
+    state: directory
+    owner: syslog
+    group: adm
+    mode: "0750"
+  when: rsyslog_client_queue_enabled | bool
+  tags: rsyslog-client-config
+
+- name: Create certificate directory
+  file:
+    path: "{{ rsyslog_client_cert_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: rsyslog_client_tls_enabled | bool
+  tags: rsyslog-client-certs
+
+- name: Download CA certificate from receiver through Ansible
+  block:
+    - name: Read receiver trust certificate
+      slurp:
+        src: "{{ rsyslog_client_cert_source_file }}"
+      delegate_to: "{{ rsyslog_client_cert_source_host | default(rsyslog_client_server_host, true) }}"
+      register: rsyslog_client_ca_certificate
+
+    - name: Deploy downloaded certificate
+      copy:
+        content: "{{ rsyslog_client_ca_certificate.content | b64decode }}"
+        dest: "{{ rsyslog_client_tls_ca_file }}"
+        owner: "{{ rsyslog_client_cert_owner }}"
+        group: "{{ rsyslog_client_cert_group }}"
+        mode: "{{ rsyslog_client_cert_mode }}"
+      notify: restart rsyslog client
+
+  when:
+    - rsyslog_client_tls_enabled | bool
+    - rsyslog_client_manage_certs | bool
+  tags: rsyslog-client-certs
+
+- name: Set certificate file permissions
+  file:
+    path: "{{ rsyslog_client_tls_ca_file }}"
+    owner: "{{ rsyslog_client_cert_owner }}"
+    group: "{{ rsyslog_client_cert_group }}"
+    mode: "{{ rsyslog_client_cert_mode }}"
+  when: rsyslog_client_tls_enabled | bool
+  tags: rsyslog-client-certs
+
+- name: Deploy rsyslog client configuration
+  template:
+    src: rsyslog-client.conf.j2
+    dest: "{{ rsyslog_client_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: yes
+  notify: restart rsyslog client
+  tags: rsyslog-client-config
+
+- name: Verify rsyslog configuration
+  command: rsyslogd -N1
+  changed_when: false
+  register: rsyslog_verify
+  tags: rsyslog-client-verify
+
+- name: Ensure rsyslog service is enabled and started
+  systemd:
+    name: rsyslog
+    enabled: "{{ rsyslog_client_service_enabled }}"
+    state: "{{ rsyslog_client_service_state }}"
+    daemon_reload: yes
+  tags: rsyslog-client-service
+
+- name: Wait for rsyslog to start
+  wait_for:
+    timeout: 5
+  tags: rsyslog-client-service
+
+- name: Verify rsyslog is running
+  systemd:
+    name: rsyslog
+  register: rsyslog_status
+  tags: rsyslog-client-verify
+
+- name: Display rsyslog status
+  debug:
+    msg: "Rsyslog service status: {{ rsyslog_status.status.ActiveState }}"
+  tags: rsyslog-client-verify

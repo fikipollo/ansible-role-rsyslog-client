@@ -1,0 +1,46 @@
+# Ansible managed: remote syslog forwarding
+# Local input modules are provided by the system's rsyslog.conf.
+
+{% if rsyslog_client_tls_enabled | bool %}
+global(
+  DefaultNetstreamDriverCAFile="{{ rsyslog_client_tls_ca_file }}"
+{% if rsyslog_client_tls_cert_file %}
+  DefaultNetstreamDriverCertFile="{{ rsyslog_client_tls_cert_file }}"
+  DefaultNetstreamDriverKeyFile="{{ rsyslog_client_tls_key_file }}"
+{% endif %}
+)
+{% endif %}
+
+{% if rsyslog_client_forward_all | bool %}
+*.* action(
+  type="omfwd"
+  target="{{ rsyslog_client_server_host }}"
+  port="{{ rsyslog_client_server_port }}"
+  protocol="{{ 'tcp' if rsyslog_client_tls_enabled | bool else rsyslog_client_protocol }}"
+  template="RSYSLOG_SyslogProtocol23Format"
+{% if rsyslog_client_tls_enabled | bool %}
+  StreamDriver="gtls"
+  StreamDriverMode="1"
+  StreamDriverAuthMode="{{ rsyslog_client_tls_auth_mode }}"
+{% if rsyslog_client_tls_auth_mode == 'x509/name' %}
+  StreamDriverPermittedPeers="{{ rsyslog_client_server_host }}"
+{% endif %}
+{% endif %}
+  action.resumeRetryCount="{{ rsyslog_client_retry_count }}"
+  action.resumeInterval="{{ rsyslog_client_retry_interval }}"
+{% if rsyslog_client_queue_enabled | bool %}
+  queue.type="{{ rsyslog_client_queue_type }}"
+  queue.filename="{{ rsyslog_client_queue_filename }}"
+  queue.spoolDirectory="{{ rsyslog_client_work_dir }}"
+  queue.maxDiskSpace="{{ rsyslog_client_queue_max_disk_space }}"
+  queue.saveOnShutdown="{{ rsyslog_client_queue_save_on_shutdown }}"
+{% endif %}
+)
+{% if not rsyslog_client_keep_local_logs | bool %}
+& stop
+{% endif %}
+{% endif %}
+
+{% if rsyslog_client_keep_local_logs | bool and rsyslog_client_local_log_file %}
+*.* action(type="omfile" file="{{ rsyslog_client_local_log_file }}")
+{% endif %}
